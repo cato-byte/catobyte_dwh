@@ -53,17 +53,18 @@ CREATE OR REPLACE PACKAGE BODY dwh_fact AS
     l_valid := dwh_quality.check_source(e.source_table, p_run_id, l_grain);
 
     -- Dimensions that forbid inferred members: facts with an unknown key are quarantined.
+    -- The source is always aliased x, so the condition also works in the queries below.
     FOR l IN (SELECT k.source_cols, d.entity_name, d.business_key
                 FROM dwh_fact_lookup k JOIN dwh_entity d ON d.entity_name = k.dimension_name
                WHERE k.fact_name = l_fact AND d.allow_inferred = 'N') LOOP
       DECLARE
         l_known VARCHAR2(4000) := 'EXISTS (SELECT 1 FROM ' || l.entity_name || ' d WHERE '
-          || key_match(dwh_util.split(l.business_key), dwh_util.split(l.source_cols), e.source_table) || ')';
+          || key_match(dwh_util.split(l.business_key), dwh_util.split(l.source_cols), 'x') || ')';
       BEGIN
         EXECUTE IMMEDIATE
           'INSERT INTO dwh_quarantine (run_id, source_table, rule_name, row_data)'
           || ' SELECT :run_id, :source, :rule, JSON_OBJECT(* RETURNING CLOB) FROM ' || e.source_table
-          || ' WHERE ' || l_valid || ' AND NOT ' || l_known
+          || ' x WHERE ' || l_valid || ' AND NOT ' || l_known
           USING p_run_id, e.source_table, 'UNKNOWN ' || l.entity_name;
         dwh_run.count_quarantined(SQL%ROWCOUNT);
         l_valid := l_valid || ' AND ' || l_known;
