@@ -4,7 +4,7 @@ CREATE OR REPLACE PACKAGE dwh_quality AS
   -- A rule is a SQL condition that every valid row meets, e.g. 'AMOUNT >= 0'. What happens to the
   -- rows that do not:
   --   QUARANTINE  they are not loaded, and saved as JSON in DWH_QUARANTINE with the rule's name
-  --   WARN        they are loaded and counted in DWH_RUN.ROWS_WARNED
+  --   WARN        they are loaded and counted in DWH_RUN_LOG.ROWS_WARNED
   --   FAIL        the whole load stops and nothing is loaded
 
   PROCEDURE add_rule(p_source VARCHAR2, p_name VARCHAR2, p_condition VARCHAR2,

@@ -1,5 +1,5 @@
 CREATE OR REPLACE PACKAGE dwh_run AS
-  -- Runs loads and keeps a log of each one in DWH_RUN, even when it fails.
+  -- Runs loads and keeps a log of each one in DWH_RUN_LOG, even when it fails.
 
   -- Loads one dimension or fact, in one transaction: all of it or nothing.
   PROCEDURE load(p_entity VARCHAR2, p_commit BOOLEAN DEFAULT TRUE);

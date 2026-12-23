@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs every test in Oracle Database Free, in Docker:
 #   start Oracle (if needed) -> install utPLSQL (once) -> install the kit and the tests
-#   -> run the tests -> run the retail example.
+#   -> run the retail example -> run the tests.
 #
 # Needs Docker on an x86-64 machine: Oracle Free does not start on some ARM kernels.
 # CI runs this script; set KEEP=1 to leave the database running afterwards.
@@ -86,6 +86,9 @@ copy_sources
 log "Installing catobyte_dwh"
 run_script src/install.sql
 
+log "Running the retail example"
+run_script examples/retail/demo.sql
+
 log "Installing the tests"
 run_script tests/install.sql
 
@@ -96,9 +99,6 @@ summary=$(echo "$output" | grep -oE '[0-9]+ tests?, [0-9]+ failed, [0-9]+ errore
 [ -n "$summary" ] || { echo "no test summary found" >&2; exit 1; }
 failed=$(echo "$summary" | awk '{print $3}')
 errored=$(echo "$summary" | awk '{print $5}')
-
-log "Running the retail example"
-run_script examples/retail/demo.sql
 
 if [ "${KEEP:-0}" != "1" ]; then
   docker rm -f "$CONTAINER" >/dev/null

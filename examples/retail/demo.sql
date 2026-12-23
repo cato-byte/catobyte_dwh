@@ -78,5 +78,11 @@ SELECT c.segment, d.month_name, SUM(f.amount) AS amount, COUNT(*) AS sales
  GROUP BY c.segment, d.month, d.month_name ORDER BY d.month, c.segment;
 
 PROMPT Load log:
-SELECT entity_name, status, rows_read, rows_inserted, rows_updated, rows_quarantined, rows_warned
-  FROM dwh_run_log WHERE run_id > (SELECT NVL(MAX(run_id), 0) - 6 FROM dwh_run_log) ORDER BY run_id;
+COLUMN entity_name FORMAT A14
+COLUMN status FORMAT A7
+SELECT entity_name, status, rows_read AS "READ", rows_inserted AS inserted, rows_updated AS updated,
+       rows_quarantined AS quarantined, rows_warned AS warned
+  FROM dwh_run_log
+ WHERE entity_name IN ('DIM_CUSTOMER', 'DIM_PRODUCT', 'FACT_SALE')
+   AND run_id > (SELECT NVL(MAX(run_id), 0) - 6 FROM dwh_run_log)
+ ORDER BY run_id;
