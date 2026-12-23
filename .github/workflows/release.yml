@@ -1,0 +1,74 @@
+# Publish a release when a version tag is pushed.
+#
+#   git tag -a v0.1.0 -m "v0.1.0" && git push origin v0.1.0
+#     ──► ci (all tests on Oracle) ──► checks ──► zip on GitHub Packages (Maven)
+#                                              ──► GitHub release: zip + SHA256SUMS + CHANGELOG notes
+#
+# Checks: the tag is on main, matches dwh_meta.c_version, and CHANGELOG.md has notes for it.
+
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish package and GitHub release
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          server-id: github
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
+
+      - name: Tag is on main and matches dwh_meta.c_version
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+          version="$(tools/version.sh)"
+          [ "v$version" = "$GITHUB_REF_NAME" ] \
+            || { echo "::error::tag $GITHUB_REF_NAME does not match c_version $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Release notes from CHANGELOG.md
+        run: tools/release-notes.sh "$VERSION" > notes.md
+
+      - name: Build the zip and its checksum
+        run: |
+          mkdir dist
+          zip -qr "dist/catobyte_dwh-$VERSION.zip" src examples README.md CHANGELOG.md
+          cd dist && sha256sum *.zip > SHA256SUMS && cat SHA256SUMS
+
+      - name: Publish the zip to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mvn -B deploy:deploy-file -Dfile="dist/catobyte_dwh-$VERSION.zip" \
+            -DgroupId=co.catobyte.dwh -DartifactId=catobyte-dwh -Dversion="$VERSION" -Dpackaging=zip \
+            -DrepositoryId=github -Durl=https://maven.pkg.github.com/cato-byte/catobyte_dwh
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
