@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS dwh_quality_rule (
 );
 
 -- One row per load: what happened, kept even when the load fails.
-CREATE TABLE IF NOT EXISTS dwh_run (
+CREATE TABLE IF NOT EXISTS dwh_run_log (
   run_id            NUMBER         GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   entity_name       VARCHAR2(128)  NOT NULL,
   status            VARCHAR2(10)   NOT NULL CHECK (status IN ('RUNNING', 'OK', 'FAILED')),
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS dwh_run (
 -- Source rows set aside by a quality rule, as JSON, with the rule that rejected them.
 CREATE TABLE IF NOT EXISTS dwh_quarantine (
   quarantine_id   NUMBER         GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  run_id          NUMBER         NOT NULL REFERENCES dwh_run,
+  run_id          NUMBER         NOT NULL REFERENCES dwh_run_log,
   source_table    VARCHAR2(128)  NOT NULL,
   rule_name       VARCHAR2(128)  NOT NULL,
   row_data        CLOB           CHECK (row_data IS JSON),
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS dwh_quarantine (
 
 -- Reconciliation checks of each load: what the source says against what the warehouse holds.
 CREATE TABLE IF NOT EXISTS dwh_recon (
-  run_id          NUMBER         NOT NULL REFERENCES dwh_run,
+  run_id          NUMBER         NOT NULL REFERENCES dwh_run_log,
   check_name      VARCHAR2(200)  NOT NULL,
   expected        NUMBER,
   actual          NUMBER,

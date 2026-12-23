@@ -13,7 +13,7 @@ every project:
 | Slowly changing dimensions (type 1 and type 2) | `dwh_scd` |
 | Facts that arrive before their dimension (inferred members) | `dwh_fact` |
 | Linking a fact to the dimension version valid *at the event time* | `dwh_fact` |
-| Re-running a failed load without duplicates (idempotent batches) | `dwh_run` |
+| Re-running a failed load without duplicates (idempotent batches) | `dwh_run` (log in `dwh_run_log`) |
 | Declarative data-quality rules and quarantine | `dwh_quality` |
 | Reconciliation between source and warehouse | `dwh_recon` |
 | Date dimension | `dwh_calendar` |

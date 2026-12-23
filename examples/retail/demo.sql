@@ -79,4 +79,4 @@ SELECT c.segment, d.month_name, SUM(f.amount) AS amount, COUNT(*) AS sales
 
 PROMPT Load log:
 SELECT entity_name, status, rows_read, rows_inserted, rows_updated, rows_quarantined, rows_warned
-  FROM dwh_run WHERE run_id > (SELECT NVL(MAX(run_id), 0) - 6 FROM dwh_run) ORDER BY run_id;
+  FROM dwh_run_log WHERE run_id > (SELECT NVL(MAX(run_id), 0) - 6 FROM dwh_run_log) ORDER BY run_id;

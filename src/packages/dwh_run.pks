@@ -7,7 +7,7 @@ CREATE OR REPLACE PACKAGE dwh_run AS
   -- Loads every registered entity: dimensions first, then facts, each by load order.
   PROCEDURE load_all;
 
-  FUNCTION last_run(p_entity VARCHAR2) RETURN dwh_run%ROWTYPE;
+  FUNCTION last_run(p_entity VARCHAR2) RETURN dwh_run_log%ROWTYPE;
 
   -- The time of the load in progress: changes without an effective column are dated with it.
   FUNCTION current_time RETURN TIMESTAMP;

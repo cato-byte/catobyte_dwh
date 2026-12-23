@@ -25,7 +25,7 @@ CREATE OR REPLACE PACKAGE BODY dwh_run AS
   BEGIN
     g_time := SYSTIMESTAMP;
     g_read := 0; g_inserted := 0; g_updated := 0; g_quarantined := 0; g_warned := 0;
-    INSERT INTO dwh_run (entity_name, status, started_at)
+    INSERT INTO dwh_run_log (entity_name, status, started_at)
     VALUES (p_entity, 'RUNNING', g_time)
     RETURNING run_id INTO l_run_id;
     COMMIT;
@@ -35,7 +35,7 @@ CREATE OR REPLACE PACKAGE BODY dwh_run AS
   PROCEDURE finish_run(p_run_id NUMBER, p_status VARCHAR2, p_message VARCHAR2 DEFAULT NULL) IS
     PRAGMA AUTONOMOUS_TRANSACTION;
   BEGIN
-    UPDATE dwh_run
+    UPDATE dwh_run_log
        SET status = p_status, ended_at = SYSTIMESTAMP, message = SUBSTR(p_message, 1, 4000),
            rows_read = g_read, rows_inserted = g_inserted, rows_updated = g_updated,
            rows_quarantined = g_quarantined, rows_warned = g_warned
@@ -73,10 +73,10 @@ CREATE OR REPLACE PACKAGE BODY dwh_run AS
     END LOOP;
   END load_all;
 
-  FUNCTION last_run(p_entity VARCHAR2) RETURN dwh_run%ROWTYPE IS
-    l_run dwh_run%ROWTYPE;
+  FUNCTION last_run(p_entity VARCHAR2) RETURN dwh_run_log%ROWTYPE IS
+    l_run dwh_run_log%ROWTYPE;
   BEGIN
-    SELECT * INTO l_run FROM dwh_run
+    SELECT * INTO l_run FROM dwh_run_log
      WHERE entity_name = UPPER(p_entity)
      ORDER BY run_id DESC FETCH FIRST 1 ROW ONLY;
     RETURN l_run;
