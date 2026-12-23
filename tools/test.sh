@@ -72,8 +72,15 @@ run_script() { # run_script <script>: runs a SQL script as the application user,
   docker exec -w "/tmp/kit/$(dirname "$1")" "$CONTAINER" sqlplus -s -L "$APP" "@$(basename "$1")"
 }
 
+grant_privileges() {
+  # Stored PL/SQL ignores roles: the kit creates tables at run time, so it needs direct grants.
+  query "$SYS" "GRANT CREATE TABLE, CREATE SEQUENCE, CREATE VIEW, CREATE PROCEDURE TO dwh;
+ALTER USER dwh QUOTA UNLIMITED ON users;" >/dev/null
+}
+
 start_oracle
 install_utplsql
+grant_privileges
 copy_sources
 
 log "Installing catobyte_dwh"
