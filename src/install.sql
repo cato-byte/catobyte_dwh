@@ -36,6 +36,14 @@ BEGIN
   IF l_errors > 0 THEN
     RAISE_APPLICATION_ERROR(-20000, l_errors || ' compilation error(s) in catobyte_dwh, see above');
   END IF;
+  -- A script that could not be opened leaves no error behind: check that every package is there.
+  SELECT COUNT(*) INTO l_errors FROM user_objects
+   WHERE object_type IN ('PACKAGE', 'PACKAGE BODY') AND status = 'VALID'
+     AND object_name IN ('DWH_UTIL', 'DWH_META', 'DWH_RUN', 'DWH_QUALITY',
+                         'DWH_RECON', 'DWH_SCD', 'DWH_FACT', 'DWH_CALENDAR');
+  IF l_errors <> 16 THEN
+    RAISE_APPLICATION_ERROR(-20001, 'catobyte_dwh is incomplete: ' || l_errors || ' of 16 package parts are valid');
+  END IF;
 END;
 /
 PROMPT catobyte_dwh installed.

@@ -46,8 +46,15 @@ install_utplsql() {
   tmp=$(mktemp -d)
   curl -sSL "https://github.com/utPLSQL/utPLSQL/releases/download/$UTPLSQL_VERSION/utPLSQL.tar.gz" | tar xz -C "$tmp"
   docker cp "$tmp/utPLSQL" "$CONTAINER:/tmp/utPLSQL"
-  docker exec -w /tmp/utPLSQL/source "$CONTAINER" sqlplus -s -L "$SYS" @install_headless.sql > "$tmp/install.log" \
-    || { tail -40 "$tmp/install.log"; exit 1; }
+  docker exec -u 0 "$CONTAINER" chmod -R a+rwX /tmp/utPLSQL
+  docker exec -w /tmp/utPLSQL/source "$CONTAINER" sqlplus -s -L "$SYS" \
+    @install_headless.sql ut3 Ut3_Test_2026 users > "$tmp/install.log" 2>&1 || true
+  # The installer does not always return an error code: check that the framework works.
+  if ! query "$APP" "SELECT ut.version() FROM dual;" | grep -q "v3"; then
+    tail -60 "$tmp/install.log"
+    echo "utPLSQL is not usable by the application user" >&2
+    exit 1
+  fi
   rm -rf "$tmp"
 }
 
@@ -55,12 +62,14 @@ copy_sources() {
   docker exec "$CONTAINER" rm -rf /tmp/kit
   docker exec "$CONTAINER" mkdir -p /tmp/kit
   for dir in src tests examples; do
-    docker cp "$dir" "$CONTAINER:/tmp/kit/$dir"
+    docker cp "$dir" "$CONTAINER:/tmp/kit/"
   done
+  # Files copied in keep the host owner: make them readable by the oracle user.
+  docker exec -u 0 "$CONTAINER" chmod -R a+rX /tmp/kit
 }
 
-run_script() { # run_script <script>: runs a SQL script as the application user, from /tmp/kit
-  docker exec -w /tmp/kit "$CONTAINER" sqlplus -s -L "$APP" "@$1"
+run_script() { # run_script <script>: runs a SQL script as the application user, from its own folder
+  docker exec -w "/tmp/kit/$(dirname "$1")" "$CONTAINER" sqlplus -s -L "$APP" "@$(basename "$1")"
 }
 
 start_oracle
