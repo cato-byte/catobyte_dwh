@@ -57,8 +57,8 @@ CREATE OR REPLACE PACKAGE BODY test_dwh_fact AS
     dwh_run.load('T_FACT_SALE');
 
     l_run_id := dwh_run.last_run('T_FACT_SALE').run_id;
-    ut.expect(test_fixture.count_rows('dwh_recon', 'run_id = ' || l_run_id || ' AND ok = ''Y''')).to_equal(2);
-    ut.expect(test_fixture.scalar('SELECT actual FROM dwh_recon WHERE run_id = ' || l_run_id
+    ut.expect(test_fixture.count_rows('dwh_recon_log', 'run_id = ' || l_run_id || ' AND ok = ''Y''')).to_equal(2);
+    ut.expect(test_fixture.scalar('SELECT actual FROM dwh_recon_log WHERE run_id = ' || l_run_id
       || ' AND check_name = ''sum of AMOUNT''')).to_equal('42.5');
   END load_is_reconciled;
 

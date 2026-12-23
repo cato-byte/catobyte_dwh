@@ -15,7 +15,7 @@ every project:
 | Linking a fact to the dimension version valid *at the event time* | `dwh_fact` |
 | Re-running a failed load without duplicates (idempotent batches) | `dwh_run` (log in `dwh_run_log`) |
 | Declarative data-quality rules and quarantine | `dwh_quality` |
-| Reconciliation between source and warehouse | `dwh_recon` |
+| Reconciliation between source and warehouse | `dwh_recon` (log in `dwh_recon_log`) |
 | Date dimension | `dwh_calendar` |
 
 ```sql

@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS dwh_quarantine (
 );
 
 -- Reconciliation checks of each load: what the source says against what the warehouse holds.
-CREATE TABLE IF NOT EXISTS dwh_recon (
+CREATE TABLE IF NOT EXISTS dwh_recon_log (
   run_id          NUMBER         NOT NULL REFERENCES dwh_run_log,
   check_name      VARCHAR2(200)  NOT NULL,
   expected        NUMBER,
